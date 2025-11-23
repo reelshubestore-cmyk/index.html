@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wheel Control Version - ReelsHub</title>
+  <style>
+    :root{
+      --size: 400px; /* Mobilde daha uygun boyut */
+    }
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;
+      margin:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      background:#0f0c29;
+      background:linear-gradient(315deg,#0f0c29 0%,#302b63 74%,#24243e 100%);
+    }
+    .wrap{
+      width:var(--size);
+      max-width:92vw;
+      padding:18px;
+      background:#111;
+      border-radius:20px;
+      box-shadow:0 10px 40px rgba(0,0,0,0.5);
+      text-align:center;
+      color:white;
+    }
+    h1{
+      font-size:20px;
+      margin:6px 0 8px;
+      color:#ff00ff;
+      text-shadow:0 0 8px #ff00ff,0 0 20px #ff00ff,0 0 30px #ff00ff;
+    }
+    p.description{
+      font-size:13px;
+      color:#0ff;
+      text-shadow:0 0 4px #0ff,0 0 8px #0ff;
+      margin-bottom:12px;
+    }
+    #canvas{
+      width:100%;
+      height:var(--size);
+      border-radius:50%;
+      display:block;
+    }
+    .controls{
+      margin-top:12px;
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .btn{
+      padding:12px 16px;
+      border-radius:12px;
+      border:0;
+      background:#ff00ff;
+      color:white;
+      font-weight:700;
+      cursor:pointer;
+      text-shadow:0 0 5px #ff00ff;
+      transition:0.2s;
+    }
+    .btn:disabled{
+      background:#555;
+      color:#888;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+    .btn:hover{
+      box-shadow:0 0 12px #ff00ff;
+    }
+    .info{
+      margin-top:10px;
+      font-size:14px;
+      color:#ddd;
+    }
+    .result{
+      margin-top:14px;
+      font-weight:700;
+      font-size:16px;
+      color:#0ff;
+      text-shadow:0 0 8px #0ff;
+    }
+    .pointer{
+      position:relative;
+      height:0;
+    }
+    .pointer::after{
+      content:'▼'; /* Çarka doğru aşağı ok */
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      margin-top:-16px;
+      font-size:22px;
+      color:#0ff;
+      text-shadow:0 0 6px #0ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🎉 Spin the Wheel – Grab Your Exclusive Discounts! 🎉</h1>
+    <p class="description">
+      Welcome to the ReelsHubStudio Spin Wheel! Each customer can spin the wheel <strong>only once</strong>. Take a screenshot of your result and send it via Etsy messages to claim your prize.<br>
+      Discounts are valid on your <strong>next purchase</strong>.<br>
+      Free product winners can claim it <strong>immediately</strong> or <strong>later</strong>.<br>
+      You have <strong>1 minute</strong> to spin after the link is activated.<br>
+      After each purchase, you can earn a spin by leaving a review on Etsy! 🎁<br>
+      When you receive the Spin Wheel link from Etsy, you have <strong>1 minute</strong> to share a screenshot of your spin. Screenshots submitted within this time will be reviewed and processed. Otherwise, your spin opportunity will expire.
+    </p>
+
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <div class="pointer"></div>
+    <div class="controls">
+      <button id="spinBtn" class="btn">Spin</button>
+    </div>
+    <div class="info">
+      <div id="status" class="result"></div>
+    </div>
+  </div>
+
+  <script>
+  const segments = [
+    {label:'0% Discount', weight:10},
+    {label:'40% Discount', weight:10},
+    {label:'50% Discount', weight:3},
+    {label:'75% Discount', weight:2},
+    {label:'1 Pack Free Instantly', weight:5},
+    {label:'Better Luck Next Time!', weight:70}
+  ];
+  const colors = ['#ff00ff','#00ffff','#ff0080','#00ff80','#ffbf00','#00bfff'];
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const center = size/2;
+  const radius = center - 10;
+  let finalIndex = null;
+  let hasSpun = false;
+  const spinBtn = document.getElementById('spinBtn');
+
+  if(localStorage.getItem('wheelSpun') === 'true'){
+      hasSpun = true;
+      spinBtn.disabled = true;
+      document.getElementById('status').textContent = 'You have already spun the wheel!';
+  }
+
+  function drawWheel(rotation=0){
+    ctx.clearRect(0,0,size,size);
+    const segCount = segments.length;
+    const angle = (2 * Math.PI) / segCount;
+    for(let i=0;i<segCount;i++){
+      ctx.beginPath();
+      ctx.moveTo(center,center);
+      ctx.arc(center,center,radius,rotation + i*angle, rotation + (i+1)*angle, false);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.save();
+      ctx.translate(center,center);
+      ctx.rotate(rotation + i*angle + angle/2);
+      ctx.fillStyle='white';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign='right';
+      ctx.fillText(segments[i].label,radius-12,4);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(center,center,30,0,Math.PI*2);
+    ctx.fillStyle='#111';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(center,center,26,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,0.05)';
+    ctx.fill();
+    ctx.fillStyle='white';
+    ctx.font='12px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('▼', center, 18); /* Çarka doğru aşağı ok */
+    if(finalIndex !== null && !isSpinning){
+      const angleOffset = (2*Math.PI)/segments.length;
+      const resultAngle = finalIndex*angleOffset + angleOffset/2;
+      ctx.save();
+      ctx.translate(center,center);
+      ctx.rotate(-Math.PI/2 + resultAngle);
+      ctx.fillStyle='yellow';
+      ctx.font='bold 14px sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText(segments[finalIndex].label,0,-radius+24);
+      ctx.restore();
+    }
+  }
+
+  drawWheel(-Math.PI/2);
+
+  function pickSegment(){
+    const total = segments.reduce((s,x)=>s+x.weight,0);
+    let r = Math.random()*total;
+    for(let i=0;i<segments.length;i++){
+      r -= segments[i].weight;
+      if(r<=0) return i;
+    }
+    return segments.length-1;
+  }
+
+  let isSpinning=false;
+  let currentRotation=0;
+
+  function spinToIndex(targetIndex){
+    if(isSpinning || hasSpun) return;
+    isSpinning=true;
+    hasSpun=true;
+    spinBtn.disabled=true;
+    localStorage.setItem('wheelSpun','true');
+    finalIndex = targetIndex;
+    const segCount = segments.length;
+    const angle = (2 * Math.PI) / segCount;
+    const targetAngle = targetIndex*angle + angle/2;
+    const spins = Math.floor(3+Math.random()*3);
+    const finalRotation = spins * Math.PI*2 + (-Math.PI/2 - targetAngle);
+    const duration = 5000;
+    const start = performance.now();
+    const startRot = currentRotation;
+    function easeOutCubic(t){return 1-Math.pow(1-t,3);}
+    function frame(now){
+      const t = Math.min(1,(now-start)/duration);
+      const eased = easeOutCubic(t);
+      const rot = startRot + (finalRotation-startRot)*eased;
+      currentRotation=rot;
+      drawWheel(rot);
+      if(t<1){requestAnimationFrame(frame);}else{isSpinning=false;onSpinComplete(targetIndex);}
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function onSpinComplete(index){
+    finalIndex = index;
+    const label = segments[index].label;
+    document.getElementById('status').textContent=`Result: ${label}`;
+  }
+
+  spinBtn.addEventListener('click',()=>{
+    const chosen = pickSegment();
+    spinToIndex(chosen);
+  });
+
+  setTimeout(()=>{spinBtn.disabled=true;},60000);
+  </script>
+</body>
+</html>
